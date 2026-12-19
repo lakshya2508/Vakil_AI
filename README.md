@@ -1,6 +1,34 @@
-# Nyay.ai — Indian Legal Intelligence
+# Vakil AI | Nyay.ai
 
-AI-powered Indian legal assistant built on Next.js 14, TypeScript, Tailwind CSS, and Anthropic Claude.
+A Next.js and TypeScript prototype for exploring Indian legal questions. The chat interface keeps a conversation history and sends requests through a server-side route.
+
+[Chat interface](src/hooks/useChat.ts) · [API route](src/app/api/chat/route.ts) · [Validation](src/lib/validation.ts) · [Provider adapter](src/lib/anthropic.ts)
+
+## Follow a request
+
+```mermaid
+flowchart TD
+  A[Chat message] --> B[Check request limit]
+  B -->|Over limit| C[HTTP 429]
+  B -->|Allowed| D[Validate message history]
+  D -->|Valid| E{Cached answer available?}
+  E -->|Yes| F[Return answer]
+  E -->|No| G[Gemini adapter]
+  G -->|Success| F
+  G -->|Attempts exhausted| H[Offline template]
+```
+
+**Demo limits.** The provider adapter can return a local template when model requests fail. A displayed answer alone does not confirm a live model call. Use fictional examples, avoid confidential details and verify citations against primary sources. The cache and rate limiter hold state in process memory.
+
+## Run four checks without a provider key
+
+With Node.js 24, run this from the repository root. No dependency installation is needed for this command.
+
+```bash
+node --test checks/rate-limit.test.mjs
+```
+
+The [tests](checks/rate-limit.test.mjs) check allowance countdown, rejection at the limit, independent client buckets and renewal after expiry. They exercise [the limiter](src/lib/rateLimit.ts) directly. The full app requires the setup below.
 
 ---
 
@@ -10,7 +38,7 @@ AI-powered Indian legal assistant built on Next.js 14, TypeScript, Tailwind CSS,
 |------------|-------------------------------------|
 | Frontend   | Next.js 14 (App Router), TypeScript |
 | Styling    | Tailwind CSS                        |
-| AI         | Anthropic Claude (claude-sonnet-4-6)|
+| AI         | Gemini via server-side adapter|
 | Backend    | Next.js API Routes                  |
 
 ---
@@ -21,7 +49,7 @@ AI-powered Indian legal assistant built on Next.js 14, TypeScript, Tailwind CSS,
 nyay-ai/
 ├── src/
 │   ├── app/
-│   │   ├── api/chat/route.ts     # Claude API proxy
+│   │   ├── api/chat/route.ts     # Chat API route
 │   │   ├── globals.css           # Global styles & resets
 │   │   ├── layout.tsx            # Root layout + metadata
 │   │   └── page.tsx              # App shell
@@ -45,7 +73,7 @@ nyay-ai/
 │   ├── hooks/
 │   │   └── useChat.ts            # All chat state & API logic
 │   ├── lib/
-│   │   └── anthropic.ts          # Server-side Claude wrapper
+│   │   └── anthropic.ts          # Gemini adapter (legacy filename)
 │   └── types/
 │       └── index.ts              # Shared TypeScript types
 ├── .env.local.example
@@ -70,10 +98,10 @@ npm install
 cp .env.local.example .env.local
 ```
 
-Edit `.env.local` and add your Anthropic API key:
+For live requests, set your Gemini key in the server-side `.env.local` file. Keep this file out of version control.
 
 ```env
-ANTHROPIC_API_KEY=sk-ant-your-key-here
+GEMINI_API_KEY=your_key_here
 ```
 
 ### 3. Run development server
@@ -95,14 +123,14 @@ npm start
 
 ## Features
 
-- **AI Legal Chat** — Powered by Claude with an Indian law system prompt
+- **AI Legal Chat** — Gemini integration with an Indian law system prompt
 - **Collapsible Sidebar** — Navigation, chat history, and user profile
 - **Model Selector** — Switch between Nyay Pro / Standard / Research
 - **Welcome Screen** — Quick-action cards + Indian Acts tag pills
 - **Rich Message Rendering** — Markdown-lite with bold, lists, citations
 - **Legal Disclaimer** — Shown on every AI response
-- **Compliance Badges** — DPDP Act 2023, ISO 27001, encryption
-- **Typing Indicator** — Animated dots while Claude responds
+- **Footer badges** — Visual labels only. They do not establish certification or compliance.
+- **Typing Indicator** — Animated dots while awaiting the response
 
 ---
 
