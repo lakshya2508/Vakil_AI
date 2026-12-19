@@ -1,0 +1,25 @@
+name: Rate limit tests
+on:
+  push:
+    paths:
+      - '.github/workflows/portfolio-checks.yml'
+      - 'src/lib/rateLimit.ts'
+      - 'checks/rate-limit.test.mjs'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test checks/rate-limit.test.mjs
