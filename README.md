@@ -2,6 +2,8 @@
 
 A Next.js and TypeScript prototype for exploring Indian legal questions. The chat interface keeps a conversation history and sends requests through a server-side route.
 
+**[Try the free Vakil AI skill on Agensi](https://www.agensi.io/skills/vakil-ai)** · The companion skill guides your AI agent through Indian judgment briefs and citation checks in English, Hindi or Marathi. Try asking “Which paragraphs record the parties’ arguments, and what did the court actually order?” Use public or redacted documents and verify the cited passages before relying on the result.
+
 [Chat interface](src/hooks/useChat.ts) · [API route](src/app/api/chat/route.ts) · [Validation](src/lib/validation.ts) · [Provider adapter](src/lib/anthropic.ts)
 
 ## Follow a request
