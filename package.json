@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "jest"
+    "test": "jest",
+    "check:offline": "node --test checks/rate-limit.test.mjs checks/examples.test.mjs",
+    "demo:offline": "node checks/demo.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",

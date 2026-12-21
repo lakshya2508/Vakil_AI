@@ -1,83 +1,33 @@
-import { AIModel } from "@/types";
+import type { AIModel } from "@/types";
 
-/**
- * High-performance In-Memory & Statutory Pre-Warmed Response Cache.
- * Speeds up legal AI queries from 15s to < 10ms for repeated or pre-cached statutory topics.
- */
+type Message = {
+  role: string;
+  content: string;
+  attachments?: readonly unknown[];
+};
 
-interface CacheEntry {
-  response: string;
-  timestamp: number;
+// Only repository-owned examples may be shared between requests.
+export function lookupExample(
+  messages: readonly Message[],
+  model: AIModel = "Nyay Pro",
+  webSearch = false
+): string | null {
+  const message = messages[0];
+  if (
+    webSearch ||
+    messages.length !== 1 ||
+    !message ||
+    message.role !== "user" ||
+    message.attachments?.length
+  ) return null;
+
+  const query = message.content.trim().normalize("NFC");
+  return EXAMPLES.find(example =>
+    example.model === model && example.query.normalize("NFC") === query
+  )?.response ?? null;
 }
 
-const CACHE_MAX_SIZE = 500;
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-
-const responseCache = new Map<string, CacheEntry>();
-
-/** Normalize query string for cache key lookup */
-export function normalizeQuery(query: string): string {
-  return query
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s]/gi, "")
-    .replace(/\s+/g, " ");
-}
-
-/** Generate unique cache key per model, search status, and normalized query */
-export function getCacheKey(query: string, model: AIModel = "Nyay Pro", webSearch = false): string {
-  const norm = normalizeQuery(query);
-  return `${model.toLowerCase()}:${webSearch ? "web" : "noweb"}:${norm}`;
-}
-
-/** Check and retrieve response from cache */
-export function getCachedResponse(query: string, model: AIModel = "Nyay Pro", webSearch = false): string | null {
-  // If query contains media/attachments, bypass cache
-  if (!query.trim()) return null;
-
-  const key = getCacheKey(query, model, webSearch);
-  const entry = responseCache.get(key);
-
-  if (entry) {
-    // Check TTL
-    if (Date.now() - entry.timestamp < CACHE_TTL_MS) {
-      console.log(`[Cache HIT] Returned instant response in <10ms for key: "${key}"`);
-      return entry.response;
-    } else {
-      responseCache.delete(key);
-    }
-  }
-
-  // Fallback check: check normalized query across models if identical
-  for (const [k, e] of responseCache.entries()) {
-    if (k.endsWith(`:${normalizeQuery(query)}`) && Date.now() - e.timestamp < CACHE_TTL_MS) {
-      console.log(`[Cache Partial HIT] Returned instant response for normalized query: "${query}"`);
-      return e.response;
-    }
-  }
-
-  return null;
-}
-
-/** Save generated response into cache */
-export function setCachedResponse(query: string, model: AIModel = "Nyay Pro", webSearch = false, response: string): void {
-  if (!query.trim() || !response.trim()) return;
-
-  // Evict oldest entry if cache capacity exceeded
-  if (responseCache.size >= CACHE_MAX_SIZE) {
-    const firstKey = responseCache.keys().next().value;
-    if (firstKey) responseCache.delete(firstKey);
-  }
-
-  const key = getCacheKey(query, model, webSearch);
-  responseCache.set(key, {
-    response,
-    timestamp: Date.now(),
-  });
-}
-
-// ── Pre-Warm Cache with Instant Judicial Answers ──────────────
-const PREWARMED_RESPONSES: Array<{ query: string; model: AIModel; response: string }> = [
+const EXAMPLES: Array<{ query: string; model: AIModel; response: string }> = [
   {
     query: "Explain key provisions of Constitution of India 1950",
     model: "Nyay Pro",
@@ -141,8 +91,3 @@ IV. CLIENT COMPLIANCE CHECKLIST
 Ensure original cheque, bank memo, legal notice, and postal tracking receipts are preserved.`,
   },
 ];
-
-// Initialize pre-warmed cache
-for (const p of PREWARMED_RESPONSES) {
-  setCachedResponse(p.query, p.model, false, p.response);
-}

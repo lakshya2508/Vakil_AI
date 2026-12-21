@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sendMessage } from "@/lib/anthropic";
 import { chatRequestSchema, truncateHistory } from "@/lib/validation";
 import { rateLimit, getClientKey } from "@/lib/rateLimit";
-import { getCachedResponse, setCachedResponse } from "@/lib/cache";
+import { lookupExample } from "@/lib/cache";
 
 export async function POST(req: NextRequest) {
   const clientKey = getClientKey(req);
@@ -26,28 +26,17 @@ export async function POST(req: NextRequest) {
     }
 
     const { messages, webSearch, model } = parsed.data;
-    const lastMsg = messages[messages.length - 1];
-
-    // Fast-path: Check in-memory cache for instant < 10ms response
-    if (lastMsg && (!lastMsg.attachments || lastMsg.attachments.length === 0)) {
-      const cached = getCachedResponse(lastMsg.content, model, webSearch);
-      if (cached) {
-        return NextResponse.json({ content: cached, cached: true });
-      }
+    const example = lookupExample(messages, model, webSearch);
+    if (example !== null) {
+      return NextResponse.json({ content: example, cached: true, source: "example" });
     }
 
     const truncated = truncateHistory(messages);
     const content = await sendMessage({ messages: truncated, webSearch, model });
 
-    // Store successful response in cache
-    if (lastMsg && (!lastMsg.attachments || lastMsg.attachments.length === 0) && content) {
-      setCachedResponse(lastMsg.content, model, webSearch, content);
-    }
-
     return NextResponse.json({ content });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Internal server error";
-    console.error("[chat/route]", message);
+  } catch {
+    console.error("[chat/route] Chat request failed");
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 }

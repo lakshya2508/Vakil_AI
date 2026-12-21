@@ -6,6 +6,28 @@ A Next.js and TypeScript prototype for exploring Indian legal questions. The cha
 
 [Chat interface](src/hooks/useChat.ts) · [API route](src/app/api/chat/route.ts) · [Validation](src/lib/validation.ts) · [Provider adapter](src/lib/anthropic.ts)
 
+## Try the routing demo in under a minute
+
+Use Node.js 24 in a fresh clone. The two npm commands need no dependencies, key or account.
+
+```bash
+git clone https://github.com/lakshya2508/Vakil_AI.git
+cd Vakil_AI
+npm run demo:offline
+npm run check:offline
+```
+
+The clone requires network access. The demo and checks run locally. The demo passes a fictional follow-up and two language variants through the same example selector used by the chat route.
+
+```text
+Exact example -> bundled example
+With prior context -> continue to adapter
+Hindi qualifier -> continue to adapter
+Marathi qualifier -> continue to adapter
+```
+
+The preview stops before the provider call. It tests routing, not legal accuracy or translation quality. See the [example selector](src/lib/cache.ts), [change notes](CHANGELOG.md) and [contributor guide](CONTRIBUTING.md).
+
 ## Follow a request
 
 ```mermaid
@@ -13,26 +35,18 @@ flowchart TD
   A[Chat message] --> B[Check request limit]
   B -->|Over limit| C[HTTP 429]
   B -->|Allowed| D[Validate message history]
-  D -->|Valid| E{Cached answer available?}
+  D -->|Valid| E{Exact standalone example?}
   E -->|Yes| F[Return answer]
   E -->|No| G[Gemini adapter]
   G -->|Success| F
   G -->|Attempts exhausted| H[Offline template]
 ```
 
-**Demo limits.** The provider adapter can return a local template when model requests fail. A displayed answer alone does not confirm a live model call. Use fictional examples, avoid confidential details and verify citations against primary sources. The cache and rate limiter hold state in process memory.
+**Demo limits.** The provider adapter can return a local template when model requests fail. A displayed answer alone does not confirm a live model call. Use fictional examples, avoid confidential details and verify citations against primary sources. The chat route shares only bundled examples. It does not store generated replies in the shared cache. Other requests may send text and attachments to the configured provider. The in-memory rate limiter resets on restart and is local to each instance.
 
-## Run four checks without a provider key
+## Test coverage
 
-With Node.js 24, run this from the repository root. No dependency installation is needed for this command.
-
-```bash
-node --test checks/rate-limit.test.mjs
-```
-
-The [tests](checks/rate-limit.test.mjs) check allowance countdown, rejection at the limit, independent client buckets and renewal after expiry. They exercise [the limiter](src/lib/rateLimit.ts) directly. The full app requires the setup below.
-
----
+The offline suite covers [rate limits](checks/rate-limit.test.mjs) and [example selection](checks/examples.test.mjs), including Hindi and Marathi qualifiers, model choice, attachments, punctuation and conversation history. Run `npm test -- --runInBand` after installing dependencies for the separate Jest suite.
 
 ## Tech Stack
 
@@ -91,7 +105,7 @@ nyay-ai/
 ### 1. Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 2. Configure environment
@@ -125,7 +139,7 @@ npm start
 
 ## Features
 
-- **AI Legal Chat** — Gemini integration with an Indian law system prompt
+- **Legal research prototype** — Gemini integration with an Indian law system prompt
 - **Collapsible Sidebar** — Navigation, chat history, and user profile
 - **Model Selector** — Switch between Nyay Pro / Standard / Research
 - **Welcome Screen** — Quick-action cards + Indian Acts tag pills
